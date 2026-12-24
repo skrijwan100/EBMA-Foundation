@@ -1,21 +1,21 @@
 import mongoose from "mongoose"
 const blogSchema = new mongoose.Schema({
-blogTitel: {
+    blogTitel: {
         type: String,
         required: true,
         trim: true
     },
-    blogContent:{
+    blogContent: {
         type: String,
         required: true,
         trim: true
     },
-    blogImageLink:{
+    blogImageLink: {
         type: String,
         required: true,
-    }
-
-},{timestamps:true})
+    },
+    imageKitFileId: String
+}, { timestamps: true, optimisticConcurrency: true })
 
 const Blog = mongoose.model("Blog", blogSchema);
 export default Blog;

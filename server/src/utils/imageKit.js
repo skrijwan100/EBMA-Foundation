@@ -1,49 +1,25 @@
 import imagekit from '../config/imagekit/config.js';
+import { ApiError } from './apiError.js';
 
 const uploadToImageKit = async (fileBuffer, fileName, folder = '/') => {
     try {
-        const base64File = fileBuffer.toString('base64');
-
-        return new Promise((resolve, reject) => {
-            imagekit.upload(
-                {
-                    file: `data:application/octet-stream;base64,${base64File}`,
-                    fileName: fileName,
-                    folder: folder,
-                },
-                (error, result) => {
-                    if (error) {
-                        console.error('ImageKit Upload Error:', error);
-                        return reject(error);
-                    }
-                    console.log('Successfully uploaded to ImageKit');
-                    resolve(result);
-                }
-            );
-        });
+        const upload = await imagekit.upload({ file: fileBuffer, fileName, folder });
+        if (upload?.url && upload.fileId) return upload;
+        await deleteFromImageKit(upload?.fileId);
     } catch (error) {
-        console.error('Error in uploadToImageKit:', error);
-        return null;
+        console.error("ImageKit upload failed", error.message);
     }
+    throw new ApiError(502, "Could not upload the file to ImageKit.");
 };
 
 const deleteFromImageKit = async (fileId) => {
-    try {
-        if (!fileId) return null;
+    if (!fileId) return;
 
-        return new Promise((resolve, reject) => {
-            imagekit.deleteFile(fileId, (error, result) => {
-                if (error) {
-                    console.error('ImageKit Delete Error:', error);
-                    return reject(error);
-                }
-                console.log('Successfully deleted from ImageKit');
-                resolve(result);
-            });
-        });
+    try {
+        await imagekit.deleteFile(fileId);
     } catch (error) {
-        console.error('Error in deleteFromImageKit:', error);
-        return null;
+        // The database change has already completed. Keep the id for cleanup.
+        console.error("ImageKit cleanup failed", fileId, error.message);
     }
 };
 
